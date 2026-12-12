@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ❓ Questions and help
+    url: https://github.com/cccarv82/poe2-build-upgrade/discussions
+    about: Ask how something works or share your setup.
+  - name: 🔒 Security vulnerability
+    url: https://github.com/cccarv82/poe2-build-upgrade/security/advisories/new
+    about: Report security problems privately, not in a public issue.

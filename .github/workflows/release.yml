@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and package
+        shell: pwsh
+        run: ./build.ps1 -Package
+
+      - name: Check the tag matches the plugin version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          if (-not (Test-Path "dist/BuildUpgrade-$tag.zip")) {
+            throw "Tag v$tag does not match the version in POEFIXER_PLUGIN_INFO (src/BuildUpgrade.cpp)."
+          }
+
+      - name: Extract release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## \[$([regex]::Escape($tag))\]").LineNumber
+          if (-not $start) { throw "No CHANGELOG.md section for $tag" }
+          $rest = $lines[$start..($lines.Count - 1)]
+          $end = ($rest | Select-String -Pattern '^## \[' | Select-Object -First 1).LineNumber
+          $notes = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          $notes | Set-Content -Encoding utf8 release-notes.md
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = (Get-ChildItem dist/*.zip | Select-Object -First 1).FullName
+          $ghArgs = @('release', 'create', $tag, $zip, '--title', "Build Upgrade $tag", '--notes-file', 'release-notes.md')
+          if ($tag -match '^v[0-9]+\.0\.') { $ghArgs += '--prerelease' }   # 1.0.x: beta
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }

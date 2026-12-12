@@ -1,0 +1,3 @@
+[submodule "external/POEFixerSDK"]
+	path = external/POEFixerSDK
+	url = https://github.com/POEFixer/ExamplePlugin.git

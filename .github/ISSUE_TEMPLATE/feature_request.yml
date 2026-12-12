@@ -1,0 +1,36 @@
+name: 💡 Feature request
+description: Suggest an idea or an improvement
+title: "[Feature] "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or impossible today? Describe the situation in game.
+      placeholder: "When I find a jewel I can never tell whether it beats the one in my tree..."
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: The solution you imagine
+      description: How would it work and look in game?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: build
+    attributes:
+      label: Your build type (helps us prioritise)
+      multiple: true
+      options: [Spell caster, Attack (melee), Attack (ranged), Minions, Totems / traps, Other]
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to help implement or test this.

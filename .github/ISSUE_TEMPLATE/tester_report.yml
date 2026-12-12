@@ -1,0 +1,46 @@
+name: 🧪 Tester report
+description: Paste the report from the plugin's Tester tab (wrong verdict, build read wrong, test session…)
+title: "[Tester] "
+labels: ["tester-report", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! In game, open **Build Upgrade → Tester**, fill in the fields, then press **Report on GitHub** (or **Copy report**).
+        If your report is about one item, **hover it on the inventory overlay first** so its full breakdown is attached.
+        The report holds no character name, account name or memory address.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Report type
+      options:
+        - Wrong upgrade / downgrade verdict
+        - Build read wrong (My build tab)
+        - Bug / something broken
+        - Slow / performance
+        - Checklist only (test session)
+        - Feature idea
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Paste the whole report here, unchanged. It starts with "## Build Upgrade — tester report".
+      placeholder: "## Build Upgrade — tester report ..."
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
+      description: Drag images here. A screenshot of the item's in-game tooltip next to the plugin's hover panel helps a lot.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I am on the latest release of the plugin.
+          required: true
+        - label: I searched the existing issues for the same problem.
+          required: true

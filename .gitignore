@@ -1,0 +1,28 @@
+# Build output
+build/
+dist/
+x64/
+*.obj
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+*.lib
+*.exp
+*.tlog
+*.log
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# Data tool cache (tools/fetch_poe2db.py)
+tools/cache/
+__pycache__/
+
+# Runtime files POEFixer writes next to the plugin
+config/
+reports/

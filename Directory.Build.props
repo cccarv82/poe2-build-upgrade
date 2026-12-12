@@ -1,0 +1,7 @@
+<Project>
+  <!-- 64-bit-hosted MSVC tools: the 32-bit compiler can run out of address space under
+       whole-program optimisation. -->
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+</Project>

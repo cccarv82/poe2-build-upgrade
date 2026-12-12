@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x64 (Release)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check translations
+        shell: pwsh
+        run: python external/POEFixerSDK/tools/plugin_i18n/gen.py --check .
+
+      - name: Validate JSON files
+        shell: pwsh
+        run: |
+          Get-ChildItem lang/*.json, data/*.json | ForEach-Object {
+            python -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Invalid JSON: $($_.Name)" }
+          }
+
+      - name: Build and package
+        shell: pwsh
+        run: ./build.ps1 -Package
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildUpgrade-${{ github.sha }}
+          path: dist/*.zip
+          if-no-files-found: error

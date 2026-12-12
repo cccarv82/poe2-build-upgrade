@@ -1,0 +1,12 @@
+<Project>
+  <!-- Release DLLs carry no debug information and no build-machine paths. -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <AdditionalOptions>"/d1trimfile:$(MSBuildThisFileDirectory.TrimEnd('\'))" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
