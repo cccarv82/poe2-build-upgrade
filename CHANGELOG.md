@@ -13,6 +13,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Hybrid mods show their second stat in the game's wording.
 - Skill tags for 441 gems from poe2db.tw (overview page plus each missing active gem's own page).
 - Copy diagnostics button and a *First item* column in **Diagnostics**.
+- The comparison (hover panel, Results details, Tester report) shows, stat group by stat group, the points of the item, of the worn item and the change, so a downgrade shows in red what it loses.
 
 ### Fixed
 - Worn items not detected (the host fills an equipment slot only when that slot is scanned).

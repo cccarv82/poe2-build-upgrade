@@ -79,6 +79,7 @@ struct Entry {
     bool levelTooHigh = false;
     bool resWarning = false;
     float equippedDps = -1.f;   // weapons: the worn weapon's DPS, -1 when unknown
+    std::array<float, kGroupCount> eqGroupPoints{};   // points of the worn item(s) compared with, per group
     // Screen rectangle while its grid is on screen.
     bool onScreen = false;
     float x = 0, y = 0, w = 0, h = 0;
@@ -956,6 +957,7 @@ private:
             any = true;
             eqScore += m_eq[i].score.total;
             for (int r = 0; r < 4; ++r) eqRes[r] += m_eq[i].score.res[r];
+            for (const Contribution& p : m_eq[i].score.parts) e.eqGroupPoints[static_cast<int>(p.group)] += p.points;
             if (!with.empty()) with += " + ";
             with += m_eq[i].data.name;
         };
@@ -1078,14 +1080,14 @@ private:
         const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
                                        ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
                                        ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings;
-        if (ImGui::Begin("##buHover", nullptr, flags)) DrawComparison(e, 8);
+        if (ImGui::Begin("##buHover", nullptr, flags)) DrawComparison(e, 8, false);
         ImGui::End();
     }
 
     // ------------------------------------------------------------------------
     // The comparison block (hover panel and the Results tab)
     // ------------------------------------------------------------------------
-    void DrawComparison(const Entry& e, int maxParts) {
+    void DrawComparison(const Entry& e, int maxRows, bool showMods) {
         const ImVec4 c = VerdictColor(e.verdict);
         ImGui::TextColored(c, "%s", I18n::Tr(VerdictKey(e.verdict)));
         if (e.verdict == Verdict::Upgrade || e.verdict == Verdict::Downgrade || e.verdict == Verdict::Sidegrade) {
@@ -1132,6 +1134,58 @@ private:
         }
 
         ImGui::Separator();
+        const bool compared = !e.comparedWith.empty();
+        if (compared) DrawGroupDiff(e, maxRows);
+        if (!compared || showMods) {
+            if (compared) {
+                ImGui::Spacing();
+                ImGui::TextDisabled("%s", I18n::Tr("cmp_mods_header"));
+            }
+            DrawItemParts(e, compared ? 40 : maxRows);
+        }
+    }
+
+    // What changes, stat group by stat group, when this item replaces the worn one(s): the
+    // points the candidate brings, the points the worn item brings, and the difference.
+    void DrawGroupDiff(const Entry& e, int maxRows) {
+        struct Row { int g; float mine, worn; };
+        std::array<float, kGroupCount> mine{};
+        for (const Contribution& p : e.score.parts) mine[static_cast<int>(p.group)] += p.points;
+        std::vector<Row> rows;
+        for (int g = 0; g < kGroupCount; ++g)
+            if (g != static_cast<int>(Group::Other) && (std::fabs(mine[g]) >= 0.5f || std::fabs(e.eqGroupPoints[g]) >= 0.5f))
+                rows.push_back({ g, mine[g], e.eqGroupPoints[g] });
+        std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
+            return std::fabs(a.mine - a.worn) > std::fabs(b.mine - b.worn);
+        });
+        if (ImGui::BeginTable("##diff", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings)) {
+            ImGui::TableSetupColumn(I18n::Tr("cmp_col_stat"), ImGuiTableColumnFlags_WidthStretch, 4.f);
+            ImGui::TableSetupColumn(I18n::Tr("cmp_col_this"), ImGuiTableColumnFlags_WidthFixed);
+            ImGui::TableSetupColumn(I18n::Tr("cmp_col_worn"), ImGuiTableColumnFlags_WidthFixed);
+            ImGui::TableSetupColumn(I18n::Tr("cmp_col_delta"), ImGuiTableColumnFlags_WidthFixed);
+            ImGui::TableHeadersRow();
+            int shown = 0;
+            for (const Row& r : rows) {
+                if (shown++ >= maxRows) break;
+                const float d = r.mine - r.worn;
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(I18n::Tr(Groups()[r.g].nameKey));
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextDisabled("%s", Fmt("%.0f", r.mine).c_str());
+                ImGui::TableSetColumnIndex(2);
+                ImGui::TextDisabled("%s", Fmt("%.0f", r.worn).c_str());
+                ImGui::TableSetColumnIndex(3);
+                if (std::fabs(d) < 0.5f) ImGui::TextDisabled("0");
+                else ImGui::TextColored(d > 0 ? ImVec4(0.45f, 0.95f, 0.45f, 1.f) : ImVec4(1.f, 0.42f, 0.38f, 1.f), "%s",
+                                        Fmt("%+.0f", d).c_str());
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    // The candidate's own mods: each one's points and how close it rolled to the best roll.
+    void DrawItemParts(const Entry& e, int maxParts) {
         int shown = 0;
         if (ImGui::BeginTable("##parts", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings)) {
             ImGui::TableSetupColumn("mod", ImGuiTableColumnFlags_WidthStretch, 4.f);
@@ -1145,8 +1199,7 @@ private:
                 if (ignored) ImGui::TextDisabled("%s", p.label.c_str());
                 else ImGui::TextUnformatted(p.label.c_str());
                 ImGui::TableSetColumnIndex(1);
-                if (!ignored) ImGui::TextColored(p.points >= 0 ? ImVec4(0.6f, 0.95f, 0.6f, 1.f) : ImVec4(1.f, 0.5f, 0.5f, 1.f),
-                                                 "%s", Fmt("%+.0f", p.points).c_str());
+                if (!ignored) ImGui::TextDisabled("%s", Fmt("%+.0f", p.points).c_str());
                 ImGui::TableSetColumnIndex(2);
                 if (p.group != Group::Other) ImGui::TextDisabled("%s", Fmt("%.0f%%", p.fraction * 100.f).c_str());
                 ++shown;
@@ -1246,7 +1299,7 @@ private:
         if (m_selected >= 0) {
             ImGui::Separator();
             ImGui::BeginChild("##detail", ImVec2(0, 0));
-            DrawComparison(m_entries[m_selected], 40);
+            DrawComparison(m_entries[m_selected], 40, true);
             ImGui::EndChild();
         }
     }
@@ -1490,6 +1543,17 @@ private:
         snprintf(line, sizeof(line), "- resistance change: fire %+.0f, cold %+.0f, lightning %+.0f, chaos %+.0f%s\n",
                  e.resDelta[0], e.resDelta[1], e.resDelta[2], e.resDelta[3], e.resWarning ? " (warning)" : "");
         t += line;
+        if (!e.comparedWith.empty()) {
+            std::array<float, kGroupCount> mine{};
+            for (const Contribution& p : e.score.parts) mine[static_cast<int>(p.group)] += p.points;
+            t += "\n| Group | This | Worn | Change |\n|---|---:|---:|---:|\n";
+            for (int g = 0; g < kGroupCount; ++g) {
+                if (g == static_cast<int>(Group::Other) || (std::fabs(mine[g]) < 0.5f && std::fabs(e.eqGroupPoints[g]) < 0.5f)) continue;
+                snprintf(line, sizeof(line), "| %s | %.1f | %.1f | %+.1f |\n", Groups()[g].id, mine[g], e.eqGroupPoints[g],
+                         mine[g] - e.eqGroupPoints[g]);
+                t += line;
+            }
+        }
         t += "\n| Stat | Group | Value | % of best roll | Points |\n|---|---|---:|---:|---:|\n";
         for (const Contribution& p : e.score.parts) {
             snprintf(line, sizeof(line), "| %s | %s | %g | %.0f%% | %+.1f |\n", Md(p.label).c_str(), Groups()[static_cast<int>(p.group)].id,
