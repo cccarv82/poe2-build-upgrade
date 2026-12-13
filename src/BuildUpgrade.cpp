@@ -80,6 +80,8 @@ struct Entry {
     bool resWarning = false;
     float equippedDps = -1.f;   // weapons: the worn weapon's DPS, -1 when unknown
     std::array<float, kGroupCount> eqGroupPoints{};   // points of the worn item(s) compared with, per group
+    std::vector<std::string> wornUnvalued;            // mods of the worn item(s) the plugin cannot value
+    bool Uncertain() const { return !score.unvalued.empty() || !wornUnvalued.empty(); }
     // Screen rectangle while its grid is on screen.
     bool onScreen = false;
     float x = 0, y = 0, w = 0, h = 0;
@@ -958,6 +960,7 @@ private:
             eqScore += m_eq[i].score.total;
             for (int r = 0; r < 4; ++r) eqRes[r] += m_eq[i].score.res[r];
             for (const Contribution& p : m_eq[i].score.parts) e.eqGroupPoints[static_cast<int>(p.group)] += p.points;
+            for (const std::string& u : m_eq[i].score.unvalued) e.wornUnvalued.push_back(u);
             if (!with.empty()) with += " + ";
             with += m_eq[i].data.name;
         };
@@ -1054,6 +1057,7 @@ private:
                 if (e.verdict == Verdict::EmptySlot) label = "NEW";
                 else label = Fmt(e.deltaPct >= 0 ? "+%.0f%%" : "%.0f%%", e.deltaPct);
                 if (e.resWarning) label += " !";
+                if (e.Uncertain()) label += " ?";
                 PluginUi::TextOutlined(dl, ImVec2(p0.x + 3, p0.y + 2),
                                        ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, (std::min)(1.f, a + 0.15f))),
                                        label.c_str());
@@ -1104,6 +1108,8 @@ private:
             ImGui::TextColored(ImVec4(1.f, 0.6f, 0.2f, 1.f), "%s",
                                I18n::TrF("cmp_level", { { "level", Fmt("%.0f", e.data.requiredLevel) } }).c_str());
         if (e.data.corrupted) ImGui::TextColored(ImVec4(0.9f, 0.3f, 0.3f, 1.f), "%s", I18n::Tr("cmp_corrupted"));
+        DrawUnvalued(I18n::Key("cmp_unvalued_this"), e.score.unvalued);
+        DrawUnvalued(I18n::Key("cmp_unvalued_worn"), e.wornUnvalued);
         if (e.score.hasDps) {
             ImGui::TextUnformatted(I18n::TrF("cmp_dps", { { "dps", Fmt("%.1f", e.score.dps) },
                                                           { "phys", Fmt("%.1f", e.score.physDps) },
@@ -1143,6 +1149,19 @@ private:
             }
             DrawItemParts(e, compared ? 40 : maxRows);
         }
+    }
+
+    // Mods counted as 0 because the plugin cannot value them: the verdict ignores them, so say so.
+    void DrawUnvalued(const char* key, const std::vector<std::string>& mods) {
+        if (mods.empty()) return;
+        std::string list;
+        for (size_t i = 0; i < mods.size() && i < 3; ++i) list += (i ? "; " : "") + mods[i];
+        if (mods.size() > 3) list += "; ...";
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 0.72f, 0.25f, 1.f));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 26.f);
+        ImGui::TextWrapped("%s", I18n::TrF(key, { { "count", std::to_string(mods.size()) }, { "list", list } }).c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
     }
 
     // What changes, stat group by stat group, when this item replaces the worn one(s): the
@@ -1272,6 +1291,7 @@ private:
                     v = Fmt(e.deltaPct >= 0 ? "+%.0f%%" : "%.0f%%", e.deltaPct);
                 else v = I18n::Tr(VerdictKey(e.verdict));
                 if (e.resWarning) v += " !";
+                if (e.Uncertain()) v += " ?";
                 ImGui::PushID(i);
                 ImGui::PushStyleColor(ImGuiCol_Text, c);
                 if (ImGui::Selectable(v.c_str(), m_selected == i, ImGuiSelectableFlags_SpanAllColumns)) {
@@ -1543,6 +1563,8 @@ private:
         snprintf(line, sizeof(line), "- resistance change: fire %+.0f, cold %+.0f, lightning %+.0f, chaos %+.0f%s\n",
                  e.resDelta[0], e.resDelta[1], e.resDelta[2], e.resDelta[3], e.resWarning ? " (warning)" : "");
         t += line;
+        for (const std::string& u : e.score.unvalued) t += "- unvalued (this item): " + u + "\n";
+        for (const std::string& u : e.wornUnvalued) t += "- unvalued (worn item): " + u + "\n";
         if (!e.comparedWith.empty()) {
             std::array<float, kGroupCount> mine{};
             for (const Contribution& p : e.score.parts) mine[static_cast<int>(p.group)] += p.points;
@@ -1810,6 +1832,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) { delete plu
 POEFIXER_PLUGIN_INFO(
     "BuildUpgrade",
     "Build Upgrade",
-    "1.0.1",
+    "1.0.2",
     "Carlos",
     "Reads your build and gear, then marks every item in your bags, stash or a vendor as an upgrade or a downgrade.")

@@ -4,6 +4,14 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-13
+
+### Fixed
+- "+% to all Elemental Resistances" and "+ to all Attributes" were measured against the best *all-res* roll (18%, amulets) and counted three times, so 15% all res scored like three near-perfect single resistances. Each element is now measured against the best roll of its own single resistance on that item class (15% all res = three 15% resistances). This turned e.g. *Enfolding Dawn* from a false "+68% upgrade" into the downgrade it is.
+
+### Added
+- Mods the plugin cannot value (unique mechanics such as "Gain no inherent bonus from Intelligence", thorns, rage…) are no longer silent: the item gets a `?` on the overlay and in Results, and the comparison panel lists them, for the candidate and for the worn item. The Tester report lists them too.
+
 ## [1.0.1] - 2026-12-12 — first public beta
 
 ### Added
@@ -30,6 +38,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Inventory overlay with colour, percentage and hover comparison panel; backpack, stash tabs and vendor windows.
 - Results, Equipped, My build, Weights and Diagnostics tabs; English and Brazilian Portuguese.
 
-[Unreleased]: https://github.com/cccarv82/poe2-build-upgrade/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/cccarv82/poe2-build-upgrade/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/cccarv82/poe2-build-upgrade/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/cccarv82/poe2-build-upgrade/releases/tag/v1.0.1
 [1.0.0]: https://github.com/cccarv82/poe2-build-upgrade/releases

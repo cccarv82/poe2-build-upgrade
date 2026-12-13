@@ -43,6 +43,8 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "cmp_mods_header", "This item's mods (points \302\267 roll vs best):" },
     { "cmp_res", "Resistances: {list}" },
     { "cmp_slot_score", "{slot} - score {score}" },
+    { "cmp_unvalued_this", "? This item has {count} mod(s) the plugin cannot value (counted as 0): {list}. Check them yourself." },
+    { "cmp_unvalued_worn", "? Your worn item has {count} mod(s) the plugin cannot value (counted as 0): {list}." },
     { "cmp_vs", "vs {item} (score {score})" },
     { "col_auto", "Auto" },
     { "col_group", "Stat" },

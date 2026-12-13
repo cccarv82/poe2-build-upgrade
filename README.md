@@ -32,6 +32,7 @@ A [POEFixer](https://github.com/POEFixer) plugin for Path of Exile 2 that reads 
 - **Real weapon DPS and defences.** Attack weapons are scored on their actual DPS (base damage, added damage, % physical, attack speed, crit), and armour pieces on their armour / evasion / ES against the best base of their class.
 - **Smart comparisons.** A ring is compared with your weaker ring, a two-hander with weapon + off hand, a quiver only when you wield a bow.
 - **Resistance safety net.** An item that would cost you a lot of elemental resistance is flagged with `!`.
+- **Honest about what it cannot judge.** Mods it cannot value (unique mechanics like "Gain no inherent bonus from Intelligence") put a `?` on the item and are listed in the comparison.
 - **On-screen overlay.** Green (upgrade), blue (fills an empty slot), red (downgrade), with the difference in percent and a comparison panel when you hover the item.
 - **Backpack, stash tabs and vendors** are all analysed.
 - **Built for testers.** A Tester tab produces a complete, privacy-safe report in the exact format the issue tracker expects.
@@ -99,6 +100,7 @@ The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scori
 
 - **Runes and soul cores are not counted**, neither on worn items nor on candidates: the plugin SDK cannot read sockets. Comparisons are item-against-item, without runes on either side.
 - Worn items are read one equipment slot at a time: right after POEFixer starts, items whose slot is not read yet show **Reading your gear…** for a second or two. Once read, the gear is remembered across areas.
+- Resistance cap and overcap are not known to the plugin (the SDK does not expose the character's final resistances), so extra resistance on a capped character is valued like any other.
 - Weights are a heuristic, not a full PoB simulation: use the **Weights** tab when your build values something unusual.
 - Base lookups use English names; non-English clients rely on the name POEFixer prices items by.
 

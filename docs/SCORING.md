@@ -13,8 +13,9 @@ A perfect tier-1 roll in a group weighted 10 is worth **100 points**; the same r
 
 - **Added damage** ("Adds 6 to 11 Cold Damage") is one stat valued at its average, against the average of the best min and max rolls.
 - **Hybrid mods** ("increased Energy Shield and +Life") count each stat separately.
-- **"All resistances" and "all attributes"** count for each of the three groups.
+- **"All resistances" and "all attributes"** count for each of the three groups, each measured against the best roll of that group's *single* stat on the item class: +15% to all Elemental Resistances scores like three separate +15% resistances.
 - **Map, league and display-only stats** are ignored (shown greyed out in breakdowns).
+- **Stats the plugin cannot value** (unique mechanics like "Gain no inherent bonus from Intelligence", thorns, rage…) count 0, but they are not silent: the item gets a `?` and the comparison panel lists them, for the candidate and for the worn item. Judge those yourself.
 
 ## Item-level values
 
@@ -61,5 +62,7 @@ Every weight can be overridden in the **Weights** tab; **Freeze current weights*
 | Not comparable | E.g. an off hand while wielding a two-hander |
 | Unidentified | Skipped (setting) |
 | Reading your gear… | The slot it competes for has not been read yet |
+
+`?` marks a comparison that ignores at least one mod the plugin cannot value (on either item).
 
 `!` marks an item that would lose at least the configured amount (default 20) of fire + cold + lightning resistance in total.

@@ -77,7 +77,41 @@ struct Score {
     // Attack weapons with a known base: the weapon's own damage per second.
     bool hasDps = false;
     float physDps = 0.f, eleDps = 0.f, dps = 0.f, aps = 0.f, crit = 0.f;
+    // Mods the plugin cannot value (unique mechanics like "Gain no inherent bonus from
+    // Intelligence", thorns, rage...): they count 0, so the verdict is less certain.
+    std::vector<std::string> unvalued;
 };
+
+// Stats that are fine to leave unvalued: cosmetic, map/league, or too small to matter.
+inline bool IsNegligibleKey(std::string_view k) {
+    return k.empty() || Has(k, "light_radius") || Has(k, "attribute_requirements") || Has(k, "dummy_stat") ||
+           Has(k, "art_variation") || Has(k, "local_jewel") || Has(k, "knockback") || Has(k, "charm_slots") ||
+           Has(k, "_league_level") || Starts(k, "map_") || Starts(k, "maps_");
+}
+
+// The yardstick of one stat for one group. A stat that counts for several groups ("+15% to
+// all Elemental Resistances", "+10 to all Attributes") is measured, per group, against the
+// best roll of that group's single stat: 15% all res is a 15% fire res, not 15/18 of a
+// best "all res" roll counted three times.
+inline float RefFor(const Catalog& catalog, const std::string& itemClass, const std::string& key, Group g) {
+    if (key == "base_resist_all_elements_%" || key == "additional_all_attributes") {
+        const char* single = nullptr;
+        switch (g) {
+            case Group::FireRes:      single = "base_fire_damage_resistance_%"; break;
+            case Group::ColdRes:      single = "base_cold_damage_resistance_%"; break;
+            case Group::LightningRes: single = "base_lightning_damage_resistance_%"; break;
+            case Group::Strength:     single = "additional_strength"; break;
+            case Group::Dexterity:    single = "additional_dexterity"; break;
+            case Group::Intelligence: single = "additional_intelligence"; break;
+            default: break;
+        }
+        if (single) {
+            const float r = catalog.BestRoll(itemClass, single);
+            if (r > 0.f) return r;
+        }
+    }
+    return catalog.BestRoll(itemClass, key);
+}
 
 constexpr float kPointsPerWeight = 10.f;
 constexpr float kDefenceFactor = 1.5f;
@@ -190,9 +224,10 @@ inline Score ScoreItem(const ItemData& item, const Catalog& catalog, const Weigh
             for (int j = 0; j < gl.n; ++j) {
                 if (gl.g[j] == Group::Other) {
                     s.parts.push_back({ Group::Other, lbl, v, 0.f, 0.f });
+                    if (!IsNegligibleKey(key)) s.unvalued.push_back(lbl);
                     continue;
                 }
-                add(gl.g[j], lbl, v, catalog.BestRoll(item.itemClass, key));
+                add(gl.g[j], lbl, v, RefFor(catalog, item.itemClass, key, gl.g[j]));
             }
         }
     }

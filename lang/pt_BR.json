@@ -35,6 +35,8 @@
   "cmp_mods_header": "Mods deste item (pontos · valor vs melhor):",
   "cmp_res": "Resistências: {list}",
   "cmp_slot_score": "{slot} - pontuação {score}",
+  "cmp_unvalued_this": "? Este item tem {count} mod(s) que o plugin não consegue avaliar (contam 0): {list}. Confira você mesmo.",
+  "cmp_unvalued_worn": "? Seu item equipado tem {count} mod(s) que o plugin não consegue avaliar (contam 0): {list}.",
   "cmp_vs": "vs {item} (pontuação {score})",
   "col_auto": "Auto",
   "col_group": "Atributo",
